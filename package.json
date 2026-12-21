@@ -9,7 +9,9 @@
   "dependencies": {
     "@remotion/cli": "4.0.532",
     "@remotion/google-fonts": "4.0.532",
+    "@remotion/paths": "4.0.532",
     "culori": "^4.0.2",
+    "opentype.js": "^2.0.2",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "remotion": "4.0.532"
