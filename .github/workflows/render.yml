@@ -12,6 +12,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: node scripts/gallery.mjs
       - run: npm run render
       - uses: actions/upload-artifact@v4
         with:
