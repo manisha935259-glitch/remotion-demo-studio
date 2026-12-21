@@ -17,7 +17,7 @@ jobs:
       - run: node scripts/gallery.mjs
         env:
           PART: ${{ matrix.part }}
-      - run: npx remotion render src/index.ts Demo out/demo.mp4 --scale=0.6667 --timeout=120000
+      - run: npx remotion render src/index.ts Demo out/demo.mp4 --timeout=120000
       - uses: actions/upload-artifact@v4
         with:
           name: demo-part-${{ matrix.part }}
