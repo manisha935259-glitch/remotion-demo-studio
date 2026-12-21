@@ -1,15 +1,45 @@
-import { AbsoluteFill, Sequence } from "remotion";
-import { SoftBlurIn } from "@/components/remocn/soft-blur-in";
+import React from "react";
+import { AbsoluteFill, Series } from "remotion";
+import { items } from "./gallery.gen";
 
-export const Demo: React.FC = () => {
-  return (
-    <AbsoluteFill style={{ background: "#0b0f1a", fontFamily: "sans-serif" }}>
-      <Sequence durationInFrames={150}>
-        <SoftBlurIn text="Remotion Demo Studio" fontSize={120} fontWeight={700} color="#ffffff" />
-      </Sequence>
-      <Sequence from={150}>
-        <SoftBlurIn text="Remocn: Soft Blur In" fontSize={90} fontWeight={600} color="#4f8cff" />
-      </Sequence>
-    </AbsoluteFill>
-  );
+export const SLOT = 90;
+export const TOTAL = Math.max(1, items.length) * SLOT;
+
+class Safe extends React.Component<{ children: React.ReactNode }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() {
+    return { bad: true };
+  }
+  render() {
+    return this.state.bad ? (
+      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", fontSize: 50 }}>
+        Isko extra settings chahiye
+      </AbsoluteFill>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+const pick = (name: string, mod: any) => {
+  const pascal = name.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  return mod[pascal] ?? Object.entries(mod).find(([k, v]) => /^[A-Z][a-z]/.test(k) && typeof v === "function")?.[1];
 };
+
+export const Demo: React.FC = () => (
+  <AbsoluteFill style={{ background: "#ffffff", color: "#171717", fontFamily: "sans-serif" }}>
+    <Series>
+      {items.map(({ name, mod }, i) => {
+        const C: any = pick(name, mod);
+        return (
+          <Series.Sequence key={name} durationInFrames={SLOT}>
+            <Safe>{C ? <C text="Remotion Demo Studio" /> : null}</Safe>
+            <div style={{ position: "absolute", left: 50, bottom: 40, fontSize: 36 }}>
+              {i + 1}. {name}
+            </div>
+          </Series.Sequence>
+        );
+      })}
+    </Series>
+  </AbsoluteFill>
+);
