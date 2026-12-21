@@ -1,11 +1,8 @@
 name: Add Remocn
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   add:
     runs-on: ubuntu-latest
@@ -15,10 +12,16 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx shadcn@latest add @remocn/soft-blur-in --yes --overwrite
+      - run: |
+          for c in soft-blur-in blur-out-up typewriter tracking-in per-character-rise shimmer-sweep marker-highlight slot-machine-roll matrix-decode rgb-glitch-text short-slide-right spring-scale-in zoom-words stripe-mask strobe-words scan-reveal scissors-cut selection-snap script-cut ruler-align rush-type run-on said-who story-dip tagline-justify tldr-on-top verbed; do
+            npx shadcn@latest add @remocn/$c --yes --overwrite || echo "SKIPPED $c"
+          done
+      - run: |
+          node -e 'const fs=require("fs");const p=require("./package.json");for(const k in p.dependencies){if(k==="remotion"||k.startsWith("@remotion/"))p.dependencies[k]="4.0.532"}fs.writeFileSync("package.json",JSON.stringify(p,null,2))'
+          npm install
       - run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -m "Add remocn soft-blur-in"
+          git diff --cached --quiet || git commit -m "Add remocn text effects"
           git push
