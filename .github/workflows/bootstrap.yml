@@ -1,0 +1,207 @@
+
+name: Bootstrap Demo Studio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate starter project
+        shell: bash
+        run: |
+          if [ -e package.json ] || [ -d src ]; then
+            echo "Project files already exist. Refusing to overwrite."
+            exit 1
+          fi
+
+          mkdir -p src
+
+          cat > package.json <<'EOF'
+          {
+            "name": "remotion-demo-studio",
+            "version": "1.0.0",
+            "private": true,
+            "scripts": {
+              "check": "remotion compositions src/index.ts"
+            },
+            "dependencies": {
+              "@remotion/cli": "^4.0.0",
+              "remotion": "^4.0.0",
+              "react": "^19.0.0",
+              "react-dom": "^19.0.0"
+            },
+            "devDependencies": {
+              "@types/react": "^19.0.0",
+              "typescript": "^5.7.0"
+            }
+          }
+          EOF
+
+          cat > tsconfig.json <<'EOF'
+          {
+            "compilerOptions": {
+              "target": "ES2020",
+              "lib": ["ES2020", "DOM"],
+              "module": "ESNext",
+              "moduleResolution": "Bundler",
+              "jsx": "react-jsx",
+              "strict": true,
+              "esModuleInterop": true,
+              "skipLibCheck": true,
+              "noEmit": true
+            },
+            "include": ["src"]
+          }
+          EOF
+
+          cat > remotion.config.ts <<'EOF'
+          import { Config } from "remotion";
+          Config.setVideoImageFormat("jpeg");
+          EOF
+
+          cat > src/index.ts <<'EOF'
+          import { registerRoot } from "remotion";
+          import { Root } from "./Root";
+          registerRoot(Root);
+          EOF
+
+          cat > src/Root.tsx <<'EOF'
+          import React from "react";
+          import { Composition } from "remotion";
+          import { DemoVideo } from "./DemoVideo";
+
+          export const Root: React.FC = () => (
+            <Composition
+              id="DemoVideo"
+              component={DemoVideo}
+              durationInFrames={180}
+              fps={30}
+              width={1920}
+              height={1080}
+            />
+          );
+          EOF
+
+          cat > src/DemoVideo.tsx <<'EOF'
+          import React from "react";
+          import {
+            AbsoluteFill,
+            interpolate,
+            spring,
+            useCurrentFrame,
+            useVideoConfig
+          } from "remotion";
+
+          export const DemoVideo: React.FC = () => {
+            const frame = useCurrentFrame();
+            const { fps } = useVideoConfig();
+
+            const intro = spring({
+              frame,
+              fps,
+              config: { damping: 14 }
+            });
+
+            const opacity = interpolate(
+              frame,
+              [0, 20, 155, 180],
+              [0, 1, 1, 0],
+              { extrapolateRight: "clamp" }
+            );
+
+            return (
+              <AbsoluteFill
+                style={{
+                  background:
+                    "radial-gradient(ellipse at 70% 45%, #173b67 0%, #080f22 45%, #02040b 100%)",
+                  color: "white",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  fontFamily: "Arial, sans-serif",
+                  overflow: "hidden"
+                }}
+              >
+                <div style={{
+                  position: "absolute",
+                  width: 520,
+                  height: 520,
+                  borderRadius: "50%",
+                  background: "radial-gradient(circle, #5bbcff55, #173b6720 55%, transparent 70%)",
+                  transform: `scale(${1 + Math.sin(frame / 18) * 0.06})`
+                }} />
+
+                <div style={{
+                  textAlign: "center",
+                  opacity,
+                  transform: `translateY(${(1 - intro) * 90}px) scale(${0.9 + intro * 0.1})`
+                }}>
+                  <div style={{
+                    fontSize: 25,
+                    letterSpacing: 12,
+                    color: "#8dcfff",
+                    marginBottom: 28
+                  }}>
+                    REMOTION DEMO STUDIO
+                  </div>
+
+                  <div style={{
+                    fontSize: 105,
+                    fontWeight: 800,
+                    letterSpacing: -4
+                  }}>
+                    EXPLORE MOTION
+                  </div>
+
+                  <div style={{
+                    fontSize: 32,
+                    color: "#b6c8df",
+                    marginTop: 30
+                  }}>
+                    Effects • Transitions • Captions • Templates
+                  </div>
+                </div>
+
+                <div style={{
+                  position: "absolute",
+                  bottom: 55,
+                  fontSize: 20,
+                  color: "#7892b2",
+                  letterSpacing: 5
+                }}>
+                  VISUAL LIBRARY PREVIEW
+                </div>
+              </AbsoluteFill>
+            );
+          };
+          EOF
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate Remotion project
+        run: npm run check
+
+      - name: Save generated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json tsconfig.json remotion.config.ts src/
+          if git diff --cached --quiet; then
+            echo "No changes to save."
+          else
+            git commit -m "Generate Remotion Demo Studio starter"
+            git push
+          fi
