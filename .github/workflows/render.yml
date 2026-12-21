@@ -1,20 +1,24 @@
 name: Render Video
-
 on:
   workflow_dispatch:
-
 jobs:
   render:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install
       - run: node scripts/gallery.mjs
-      - run: npm run render
+        env:
+          PART: ${{ matrix.part }}
+      - run: npx remotion render src/index.ts Demo out/demo.mp4 --scale=0.6667 --timeout=120000
       - uses: actions/upload-artifact@v4
         with:
-          name: demo-video
+          name: demo-part-${{ matrix.part }}
           path: out/demo.mp4
